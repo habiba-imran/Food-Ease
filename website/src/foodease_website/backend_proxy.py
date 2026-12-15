@@ -54,6 +54,7 @@ class BackendProxy(BaseHTTPMiddleware):
         headers = {
             name: request.headers[name]
             for name in (
+                "accept",
                 "content-type",
                 "x-foodease-session",
                 "x-foodease-event-id",

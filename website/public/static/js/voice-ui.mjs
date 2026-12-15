@@ -28,6 +28,7 @@ export function voiceErrorMessage(error) {
     NotFoundError: 'No microphone was found. Connect one, or continue ordering manually.',
     NotReadableError: 'Your microphone may be in use by another app. Close that app and retry, or continue ordering manually.',
     AbortError: 'Voice startup was interrupted. You can retry when ready or continue manually.',
+    TimeoutError: 'The service took too long to respond. Retry Zara when ready. Review your cart before repeating a change.',
     TypeError: 'We could not reach the voice service. Retry Zara, or continue ordering manually.',
     UnexpectedConnectionState: 'Zara’s connection closed during setup. Your microphone is off. Retry Zara.',
   };

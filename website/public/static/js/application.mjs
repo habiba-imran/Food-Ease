@@ -119,9 +119,11 @@ export class Application {
     }
     this.pending.set(actionId, request);
     this.savePending();
-    let result;
+    let result, responseContext = null;
     try {
-      result = correlated(request, await this.transport.action(request));
+      const response = await this.transport.action(request);
+      result = correlated(request, response?.result || response);
+      responseContext = response?.result ? response.context : null;
     } catch (error) {
       // Read-only recovery of the *same* ID, including after response loss. Never retry a write.
       try {
@@ -152,7 +154,12 @@ export class Application {
       const exact = embedded?.schema_version === "2.0" && embedded.session_id === this.sessionId
         && Number.isSafeInteger(embedded.revision) && embedded.revision === result.context_revision
         && (!this.snapshot || embedded.revision >= this.snapshot.revision);
-      let snapshot = exact ? embedded : await this.transport.context();
+      const freshResponse = responseContext?.schema_version === "2.0"
+        && responseContext.session_id === this.sessionId
+        && Number.isSafeInteger(responseContext.revision)
+        && responseContext.revision >= result.context_revision
+        && (!this.snapshot || responseContext.revision >= this.snapshot.revision);
+      let snapshot = exact ? embedded : freshResponse ? responseContext : await this.transport.context();
       if (snapshot.revision < result.context_revision) snapshot = await this.transport.context();
       if (snapshot.revision < result.context_revision) throw new Error("The current page is not synchronized.");
       await this.accept(snapshot, { result, request });

@@ -49,7 +49,7 @@ test('abort during app join stops capture now and waits for join before closing 
     async disconnect() { calls.push('disconnect'); }
   }
   const abort = new AbortController();
-  const seats = new LiveKitSeats({ prepared: { session_id:'s', generation:'g', livekit_url:'wss://offline.invalid', tokens:{app:{token:'fake'}} },
+  const seats = new LiveKitSeats({ prepared: { session_id:'s', generation:'g', livekit_url:'wss://offline.invalid', tokens:{app:{token:'fake'},user:{token:'fake'}} },
     application:{subscribe:()=>()=>{}}, sdk:{Room,RoomEvent:{}}, mode:'voice',
     media:{getTracks:()=>[{stop(){calls.push('stop');}}]}, transcript:{} });
   const connecting = seats.connect(abort.signal);
@@ -59,5 +59,35 @@ test('abort during app join stops capture now and waits for join before closing 
   assert.equal(calls.includes('disconnect'), false);
   resolveJoin();
   await rejected;
-  assert.deepEqual(calls.filter(x=>x!=='stop'), ['join','disconnect','disconnect']);
+  assert.deepEqual(calls.filter(x=>x!=='stop'), ['join','join','disconnect','disconnect']);
+});
+
+test('app and user join concurrently; microphone publishing waits for both bindings', async () => {
+  const releases = [], started = [], published = [];
+  class Room {
+    constructor() { this.remoteParticipants = new Map(); this.localParticipant = {}; }
+    on() {}
+    async connect(_url, role) {
+      started.push(role);
+      await new Promise(resolve => releases.push(resolve));
+      this.localParticipant = { identity: role, attributes: {
+        'foodease.role': role, 'foodease.session': 's', 'foodease.generation': 'g',
+      }, publishTrack: async () => published.push(role) };
+    }
+    async disconnect() {}
+  }
+  const seats = new LiveKitSeats({ prepared: { session_id:'s', generation:'g', livekit_url:'wss://offline.invalid',
+    binding:{app_identity:'app',user_identity:'user'}, tokens:{app:{token:'app'},user:{token:'user'}} },
+    application:{subscribe:()=>()=>{}}, sdk:{Room,RoomEvent:{},Track:{Source:{Microphone:'microphone'}}}, mode:'voice',
+    media:{getAudioTracks:()=>[{}],getTracks:()=>[]},transcript:{} });
+  const joining = seats.connect(new AbortController().signal);
+  assert.deepEqual(started, ['app','user']);
+  assert.deepEqual(published, []);
+  releases[0]();
+  await Promise.resolve();
+  assert.deepEqual(published, []);
+  releases[1]();
+  await joining;
+  assert.deepEqual(published, ['user']);
+  await seats.disconnect();
 });

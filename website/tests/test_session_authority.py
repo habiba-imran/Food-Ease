@@ -22,6 +22,40 @@ def session(client: TestClient) -> str:
     return sid
 
 
+def test_optional_action_context_retains_receipt_identity_and_cart_idempotency():
+    with TestClient(create_app()) as client:
+        sid = session(client)
+        before = context(client)
+        request = message(sid, before["revision"], "cart.add_item",
+                          {"item_id": "drink-cola", "quantity": 1}, "bundled-add")
+        first = client.post("/api/v2/app/action?include_context=true", json=request)
+        assert first.status_code == 200
+        body = first.json()
+        assert body["result"]["payload"]["status"] == "success"
+        assert body["context"] == context(client)
+        assert body["context"]["session_id"] == sid
+        assert body["context"]["revision"] >= body["result"]["context_revision"]
+        repeated = client.post("/api/v2/app/action?include_context=true", json=request).json()
+        assert repeated == body
+        negotiated = client.post("/api/v2/app/action", json=request,
+                                 headers={"Accept": "application/vnd.foodease.action-context+json"})
+        assert negotiated.json() == body
+        legacy = client.post("/api/v2/app/action", json=request).json()
+        assert legacy == body["result"]
+        assert context(client)["cart"]["lines"][0]["quantity"] == 1
+
+
+def test_optional_action_context_does_not_bypass_session_ownership():
+    app = create_app()
+    with TestClient(app) as first, TestClient(app) as second:
+        sid = session(first)
+        session(second)
+        second.headers["X-FoodEase-Session"] = sid
+        response = second.post("/api/v2/app/action?include_context=true",
+                               json=message(sid, 0, "get_current_context"))
+        assert response.status_code == 403
+
+
 def context(client: TestClient) -> dict:
     response = client.get("/api/v2/app/context")
     assert response.status_code == 200

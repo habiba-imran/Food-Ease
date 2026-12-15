@@ -130,8 +130,16 @@ class LiveConversationRuntime:
     def t(self, template: str, **values) -> str:
         return render(template, self.language, **values)
 
-    async def prepare(self) -> None:
-        self.snapshot = await self.adapter.get_snapshot()
+    async def prepare(self, *, snapshot: ContextSnapshot | None = None) -> None:
+        # The factory has just fetched a correlated authority receipt. Reuse that
+        # exact startup read, but fetch again if newer bound state has arrived.
+        if snapshot is not None:
+            snapshot = ContextSnapshot.model_validate(snapshot.model_dump(mode="json"))
+            if self.gate is None or snapshot.session_id != self.gate.startup.binding.session_id:
+                raise ValueError("startup context attachment mismatch")
+            if self.gate.latest is not None and self.gate.latest.revision != snapshot.revision:
+                snapshot = None
+        self.snapshot = snapshot if snapshot is not None else await self.adapter.get_snapshot()
         self._sync_preferences()
         self.browse.reset(self.snapshot.visible_items, self.snapshot.revision)
         self._set_audio()

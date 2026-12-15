@@ -46,6 +46,7 @@ class Room:
         self.lost = False
         self.receipt = "good"
 
+
     def person(self, role):
         return SimpleNamespace(
             identity=role,
@@ -262,6 +263,8 @@ async def test_actual_worker_entrypoint_attaches_runtime_and_waits_for_ready(mon
     await worker.entrypoint(ctx)  # type: ignore[arg-type]
     try:
         assert order == ["connect", "providers_prepared", "ready_ack"]
+        assert [request["payload"]["operation"] for method, request in room.calls
+                if method == "foodease.action.v2"] == ["get_current_context"]
         assert isinstance(session.started["agent"], IntegratedFoodEaseAgent)
         assert session.started["record"] is False
         assert session.started["session_host"] is False
@@ -278,3 +281,29 @@ async def test_actual_worker_entrypoint_attaches_runtime_and_waits_for_ready(mon
     finally:
         await callbacks[0]()
         assert session.closed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("foreign", [False, True])
+async def test_startup_receipt_never_overrides_newer_or_foreign_attachment(foreign):
+    room = Room()
+    gate = IntegratedRoomGate(room, room.startup)
+    adapter = IntegratedRpcAdapter(gate)
+    runtime = LiveConversationRuntime(IntegratedFoodEaseAgent(), Session(), adapter, gate=gate)
+    try:
+        snapshot = await adapter.get_snapshot()
+        if foreign:
+            snapshot.session_id = "foreign"
+            with pytest.raises(ValueError, match="attachment mismatch"):
+                await runtime.prepare(snapshot=snapshot)
+        else:
+            request = action_request(room.website.session_id, "manual", snapshot.revision,
+                                     "navigate", {"target": "cart"})
+            room.website.store.submit(room.website.owner, room.website.session_id,
+                                      request.model_dump(mode="json"))
+            room.context()
+            await runtime.prepare(snapshot=snapshot)
+            assert runtime.snapshot.revision == gate.latest.revision > snapshot.revision
+            assert len(room.calls) == 2
+    finally:
+        await runtime.close()

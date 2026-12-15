@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -164,7 +165,18 @@ async def run_integrated_job(ctx, startup: StartupBinding, *, runtime_factory=No
     report unavailable and shut down rather than greeting about an unrelated cart.
     The supplied runtime must prepare without output, then expose start/close.
     """
+    started = previous = time.perf_counter()
+
+    def measured(stage: str) -> None:
+        nonlocal previous
+        current = time.perf_counter()
+        logger.info("foodease_startup_stage session_id=%s stage=%s duration_ms=%.2f elapsed_ms=%.2f",
+                    startup.binding.session_id, stage, (current - previous) * 1000,
+                    (current - started) * 1000)
+        previous = current
+
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
+    measured("room_connect")
     gate = IntegratedRoomGate(ctx.room, startup)
     runtime = None
 
@@ -177,9 +189,11 @@ async def run_integrated_job(ctx, startup: StartupBinding, *, runtime_factory=No
     startup_stage = "room_context"
     try:
         snapshot = await gate.wait_ready(timeout=15)
+        measured("room_context")
         startup_stage = "prepare_runtime"
         if runtime_factory is not None:
             runtime = await runtime_factory(ctx, startup, gate)
+        measured("prepare_runtime")
         if gate.latest is None:
             raise RuntimeError("integrated context unavailable")
         startup_stage = "worker_ready"
@@ -191,9 +205,11 @@ async def run_integrated_job(ctx, startup: StartupBinding, *, runtime_factory=No
         )
         if response.get("greeting_allowed") is not True or gate.closed or runtime is None:
             raise RuntimeError("integrated runtime unavailable or generation ended")
+        measured("worker_ready")
         # The server verifies consent, app/user/worker roles and browser readiness.
         startup_stage = "start_runtime"
         await runtime.start()
+        measured("start_runtime")
     except asyncio.CancelledError:
         await cleanup()
         ctx.shutdown("integrated_startup_cancelled")

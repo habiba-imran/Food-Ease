@@ -6,6 +6,28 @@ Newest entries at the top.
 
 ---
 
+## ADR-0040 — Remove redundant startup and application network waits
+
+- **Context:** The user reports multi-minute startup and slow shopping replies.
+  Factory/runtime initialization performed two consecutive context RPCs; the
+  browser joined independent seats sequentially and fetched context separately
+  after every action. Initial attachment/catalog fetches had no timeout.
+- **Decision:** Reuse only the correlated startup receipt, rechecking newer bound
+  revisions. Parallelize independent setup and RTC joins, settle both before
+  microphone publication/teardown, and bound initial HTTP setup to 20 seconds.
+  Negotiate an optional action/context HTTP response while preserving the original
+  result identity, renderer-before-RPC ordering, freshness checks, read fallback,
+  pending ownership and no mutation retries. Add stage timing logs without speech.
+  Preserve providers, voice, endpointing/interruption, speculative-generation
+  restrictions, recording and hosting plans.
+- **Evidence:** [Maintenance report](../../deployment/LATENCY_RECOVERY_2026-12-15.md).
+  Local regressions verify fewer network operations. The approved hosted synthetic
+  attempt encountered connection failures before dispatch; caller-heard latency
+  and the cause of the full reported delay remain unverified.
+- **Date:** 2026-12-15.
+
+---
+
 ## ADR-0039 — Conversational Urdu personality with context-driven vocal expression
 
 - **Context:** The user requests a lively, funny, emotionally expressive Zara instead

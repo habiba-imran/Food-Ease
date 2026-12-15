@@ -32,9 +32,8 @@ async def create_integrated_runtime(ctx, startup, gate) -> LiveConversationRunti
         if settings.tts_model.startswith("sonic-3")
         else frozenset(),
     )
-    runtime.snapshot = snapshot
     try:
-        await runtime.prepare()
+        await runtime.prepare(snapshot=snapshot)
     except BaseException:
         await runtime.close()
         raise

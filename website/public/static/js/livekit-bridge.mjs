@@ -80,10 +80,15 @@ export class LiveKitSeats {
     }
     try {
       check();
-      await this.app.connect(this.prepared.livekit_url, this.prepared.tokens.app.token, { autoSubscribe: false });
+      // Independent seats share a room, not a connection. Settle both before
+      // cleanup so a late join cannot reopen an already-disconnected seat.
+      const joined = await Promise.allSettled([
+        this.app.connect(this.prepared.livekit_url, this.prepared.tokens.app.token, { autoSubscribe: false }),
+        this.user.connect(this.prepared.livekit_url, this.prepared.tokens.user.token, { autoSubscribe: true }),
+      ]);
       check();
-      await this.user.connect(this.prepared.livekit_url, this.prepared.tokens.user.token, { autoSubscribe: true });
-      check();
+      const failure = joined.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
       if (!this.bound(this.app.localParticipant, "app") || !this.bound(this.user.localParticipant, "user")) {
         throw new Error("The application seats did not match their binding.");
       }

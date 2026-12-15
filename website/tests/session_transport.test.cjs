@@ -10,7 +10,7 @@ const source = app.slice(app.indexOf("let shoppingSessionPromise"), app.indexOf(
 const key = "foodease.shopping-session.v2";
 
 function transport(storage, fetch, setStatus = () => {}) {
-  const sandbox = vm.createContext({ window: { sessionStorage: storage }, fetch, setStatus });
+  const sandbox = vm.createContext({ window: { sessionStorage: storage }, fetch, setStatus, AbortSignal });
   vm.runInContext(source, sandbox);
   return (url = "/api/app/context") => vm.runInContext(`shoppingFetch(${JSON.stringify(url)})`, sandbox);
 }
@@ -149,6 +149,7 @@ test("failed reattachment preserves the cart handle and retries attachment only"
 test("application setup retries a failed catalog read while retaining its session", async () => {
   const calls = [];
   const sandbox = vm.createContext({
+    AbortSignal,
     window: { sessionStorage: storage() }, setStatus() {}, renderApplication() {},
     Application: class { constructor(options) { this.sessionId = options.sessionId; } },
     fetch: async (url) => {

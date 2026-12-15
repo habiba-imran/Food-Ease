@@ -38,6 +38,7 @@ def test_proxy_preserves_owner_and_action_identity_without_forwarding_other_cook
                 "origin": str(client.base_url).rstrip("/"),
                 "cookie": "foodease_owner=owner; vercel_auth=private",
                 "X-FoodEase-Session": "shop",
+                "Accept": "application/vnd.foodease.action-context+json",
                 "X-Forwarded-Host": "evil.test",
             },
         )
@@ -46,6 +47,7 @@ def test_proxy_preserves_owner_and_action_identity_without_forwarding_other_cook
     assert requests[0].headers["cookie"] == "foodease_owner=owner"
     assert requests[0].headers["origin"] == "https://backend.onrender.com"
     assert requests[0].headers["X-FoodEase-Session"] == "shop"
+    assert requests[0].headers["accept"] == "application/vnd.foodease.action-context+json"
     assert "x-forwarded-host" not in requests[0].headers
     assert response.headers["cache-control"] == "no-store"
     assert "HttpOnly" in response.headers["set-cookie"]

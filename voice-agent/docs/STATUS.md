@@ -1,5 +1,16 @@
 # STATUS
 
+**Startup and shopping latency maintenance — 2026-12-15.** Reuse the freshly
+verified startup receipt unless a newer bound revision arrives; add worker startup
+stage timings. The matched website parallelizes attachment/catalog and app/user
+joins, bounds initial setup fetches and negotiates an authoritative context with
+each action result to avoid a second HTTP request. Cart/revision/consent and
+interruption behavior are preserved. **123 focused worker tests, 93 JavaScript
+tests and 37 authority/proxy/application checks passed**; scoped lint/syntax pass.
+The live synthetic probe hit network/RTC failures before worker dispatch, so no
+live reply-latency improvement is claimed. Deployment is pending. See the
+[maintenance report](../../deployment/LATENCY_RECOVERY_2026-12-15.md).
+
 **Conversational Urdu personality — 2026-11-22.** Zara now has a warm, gently
 witty Urdu register, contextual examples and mood-sensitive expression. Personal
 recommendations can use model wording after fresh tool facts; direct actions/lists

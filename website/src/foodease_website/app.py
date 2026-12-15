@@ -319,8 +319,16 @@ def create_app(
         raw = await read_body(request)
         ActionRequestEvent.model_validate(raw)
         owner_id = owner(request)
-        result = await run_in_threadpool(store.submit, owner_id, session_id(request, owner_id), raw)
-        return result.model_dump(mode="json")
+        sid = session_id(request, owner_id)
+        result = await run_in_threadpool(store.submit, owner_id, sid, raw)
+        receipt = result.model_dump(mode="json")
+        if (request.query_params.get("include_context") == "true"
+                or request.headers.get("accept") == "application/vnd.foodease.action-context+json"):
+            # A later concurrent action may advance this snapshot. The receipt
+            # retains its original revision and identity; clients must compare them.
+            snapshot = await run_in_threadpool(store.context, owner_id, sid)
+            return {"result": receipt, "context": snapshot}
+        return receipt
 
     @app.get("/api/v2/app/actions/{action_id}")
     def lookup(request: Request, action_id: str) -> dict:

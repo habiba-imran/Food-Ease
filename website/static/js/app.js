@@ -1,9 +1,9 @@
-import { Application, newId } from "./application.mjs?v=context-2";
+import { Application, newId } from "./application.mjs?v=context-3";
 import { AssistanceController } from "./assistance-controller.mjs?v=voice-18";
-import { LiveKitSeats } from "./livekit-bridge.mjs?v=voice-16";
+import { LiveKitSeats } from "./livekit-bridge.mjs?v=voice-17";
 import { TranscriptView } from "./transcripts.mjs?v=caption-2";
 import { acquireTabLease } from "./tab-lease.mjs";
-import { voicePresentation, voiceErrorMessage } from "./voice-ui.mjs?v=ui-2";
+import { voicePresentation, voiceErrorMessage } from "./voice-ui.mjs?v=ui-3";
 import { PersistentWake } from "./persistent-wake.mjs?v=wake-3";
 import { VoiceWidget } from "./voice-widget.mjs";
 
@@ -217,6 +217,7 @@ async function shoppingSession() {
       let stored = null;
       try { stored = window.sessionStorage.getItem(key); } catch { /* Memory-only attachment. */ }
       const response = await fetch(stored ? "/api/v2/app/sessions/attach" : "/api/v2/app/sessions", {
+        signal: AbortSignal.timeout(20000),
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(stored ? { session_id: stored } : {}),
@@ -491,14 +492,18 @@ function appendTranscript(kind, text) {
 
 async function application() {
   if (!applicationPromise) applicationPromise = (async () => {
-    const sessionId = await shoppingSession();
-    const catalog = await (await checkedResponse(await fetch("/api/catalog/items"))).json();
+    const [sessionId, catalog] = await Promise.all([
+      shoppingSession(),
+      fetch("/api/catalog/items", { signal: AbortSignal.timeout(20000) })
+        .then(checkedResponse).then(response => response.json()),
+    ]);
     catalogItems = new Map(catalog.items.map((item) => [item.item_id, item]));
     catalogServiceFee = catalog.service_fee_pkr || 0;
     const transport = {
       context: async () => (await shoppingFetch("/api/v2/app/context")).json(),
       action: async (request) => (await shoppingFetch("/api/v2/app/action", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
+        method: "POST", headers: { "Content-Type": "application/json",
+          "Accept": "application/vnd.foodease.action-context+json" }, body: JSON.stringify(request),
       })).json(),
       lookup: async (actionId, eventId = newId()) => {
         const result = await (await shoppingFetch(`/api/v2/app/actions/${encodeURIComponent(actionId)}`, {
@@ -1779,6 +1784,12 @@ async function startAssistance(mode) {
   try {
     await wake.setAvailable(false);
     if (intent !== assistanceIntent || document.hidden) return false;
+    if (!assistanceActive) {
+      root.dataset.assistanceState = "connecting";
+      root.dataset.assistanceStage = "preparing_session";
+      setAgentStatus("connecting");
+      setStatus("Preparing Zara. You can end the conversation at any time.");
+    }
     const owner = await controller();
     if (intent !== assistanceIntent) return;
     if (assistanceActive && owner.current?.mode === "choice" && mode === "voice") {

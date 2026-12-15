@@ -7,6 +7,30 @@ const snapshot = (revision = 1) => ({ schema_version: "2.0", session_id: "shop",
   max_price_pkr: null, search_query: "", cart: { lines: [], currency: "PKR", subtotal: 0, fees: [], total: 0 },
   valid_actions: [], valid_navigation_targets: [], checkout_available: false, action_pending: false, language: "en" });
 
+for (const variant of ['exact', 'newer', 'foreign', 'regressive', 'invalid revision']) {
+  test(`action and authoritative context in one response: ${variant}`, async () => {
+    let reads = 0, writes = 0;
+    const bundled = { ...snapshot(variant === 'newer' ? 3 : 2),
+      ...(variant === 'foreign' ? {session_id:'foreign'} : {}),
+      ...(variant === 'regressive' ? {revision:1} : {}),
+      ...(variant === 'invalid revision' ? {revision:'2'} : {}) };
+    const app = new Application({sessionId:'shop',render:()=>{},transport:{
+      context:async()=>{reads++;return snapshot(3);},
+      action:async request=>{writes++;return {context:bundled, result:{
+        schema_version:'2.0',session_id:'shop',type:'app.action_result',
+        turn_id:request.turn_id,reply_to:request.event_id,context_revision:2,
+        payload:{action_id:request.payload.action_id,operation:request.payload.operation,status:'success',verified_state:{}}
+      }};},
+    }});
+    await app.accept(snapshot());
+    const result = await app.manual('cart.add_item',{item_id:'drink-cola',quantity:1});
+    assert.equal(result.payload.status,'success');
+    assert.equal(writes,1);
+    assert.equal(reads,['exact','newer'].includes(variant) ? 0 : 1);
+    assert.equal(app.snapshot.revision,variant === 'exact' ? 2 : 3);
+  });
+}
+
 for (const variant of ['exact', 'wrong session', 'wrong revision', 'older than current']) {
   test(`fresh context action snapshot reuse: ${variant}`, async () => {
     let reads = 0;
