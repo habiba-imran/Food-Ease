@@ -1,7 +1,7 @@
 import { Application, newId } from "./application.mjs?v=context-3";
 import { AssistanceController } from "./assistance-controller.mjs?v=voice-18";
 import { LiveKitSeats } from "./livekit-bridge.mjs?v=voice-17";
-import { TranscriptView } from "./transcripts.mjs?v=caption-2";
+import { TranscriptView } from "./transcripts.mjs?v=caption-3";
 import { acquireTabLease } from "./tab-lease.mjs";
 import { voicePresentation, voiceErrorMessage } from "./voice-ui.mjs?v=ui-3";
 import { PersistentWake } from "./persistent-wake.mjs?v=wake-3";

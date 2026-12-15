@@ -15,8 +15,9 @@
     <link rel="preload" href="/static/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" as="image" href="/static/img/editorial/fast-v7/chicken-burger-hero-768.webp" imagesrcset="/static/img/editorial/fast-v7/chicken-burger-hero-480.webp 480w, /static/img/editorial/fast-v7/chicken-burger-hero-768.webp 768w, /static/img/editorial/fast-v7/chicken-burger-hero-1024.webp 1024w" imagesizes="(max-width: 700px) 90vw, (max-width: 900px) 480px, 560px" fetchpriority="high" />
     <link rel="stylesheet" href="/static/vendor/food-experience.css?v=zara-34" />
+    <link rel="stylesheet" href="/static/css/transcript.css?v=chat-1" />
     <link rel="modulepreload" href="/static/vendor/livekit-client.2.15.4.mjs" />
-    <script type="module" src="/static/js/app.js?v=zara-36"></script>
+    <script type="module" src="/static/js/app.js?v=zara-37"></script>
     <script type="module" src="/static/js/experience.mjs?v=menu-23"></script>
   </head>
   <body data-experience="immersive" data-orchestration-url="{{ orchestration_base_url }}">
@@ -491,10 +492,16 @@
             <button class="button ghost" type="button" data-voice-end hidden>End conversation</button>
             <button class="button ghost" type="button" data-wake-toggle hidden aria-pressed="false">Turn off Hey Zara</button>
           </div>
-          <div class="dialog-assistance" data-dialog-assistant>
-            <p class="eyebrow">Conversation</p>
-            <div class="message-list" data-agent-transcript aria-live="polite" aria-label="Conversation transcript">
-              <p class="assistant-message" lang="ur" dir="rtl">میں زارا ہوں۔ آواز سے بات کرنے کے لیے مائیک شروع کریں۔</p>
+            <div class="dialog-assistance transcript-panel" data-dialog-assistant>
+              <div class="transcript-heading">
+                <h3>Conversation</h3><span lang="ur" dir="rtl">گفتگو</span>
+              </div>
+              <div class="message-list" data-agent-transcript role="log" tabindex="0" aria-live="polite" aria-relevant="additions text" aria-label="Conversation with Zara">
+                <div class="transcript-empty" data-transcript-empty>
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-3 3v-9.5A7.5 7.5 0 0 1 9.5 5h3a7.5 7.5 0 0 1 7.5 6.5Z" stroke-linejoin="round"/><path d="M7 11h8m-8 4h5" stroke-linecap="round"/></svg>
+                  <p lang="ur" dir="rtl">آپ کی گفتگو یہاں نظر آئے گی۔</p>
+                  <span>Start Zara and say hello.</span>
+                </div>
             </div>
 
           </div>

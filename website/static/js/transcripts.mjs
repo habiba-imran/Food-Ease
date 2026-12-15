@@ -15,13 +15,21 @@ export class TranscriptView {
     const terminal = (value) => ["completed", "interrupted", "failed"].includes(value);
     if (row && ((terminal(row.phase) && !terminal(phase)) || timestamp < row.timestamp)) return false;
     if (!row) {
-      const element = this.container.ownerDocument.createElement("p");
-      element.className = kind === "user" ? "user-message" : kind === "system" ? "harness-message" : "assistant-message";
-      element.dir = 'auto';
+      const document = this.container.ownerDocument;
+      const element = document.createElement("div");
+      element.className = "transcript-message " + (kind === "user" ? "user-message" : kind === "system" ? "harness-message" : "assistant-message");
+      const speaker = document.createElement("span");
+      speaker.className = "transcript-speaker";
+      speaker.textContent = kind === "user" ? "You" : kind === "assistant" ? "Zara" : "Notice";
+      const body = document.createElement("p");
+      body.className = "transcript-text";
+      body.dir = "auto";
+      element.append(speaker, body);
       element.dataset.utteranceId = utteranceId;
       element.dataset.turnId = turnId;
+      this.container.querySelector("[data-transcript-empty]")?.remove();
       this.container.append(element);
-      row = { element };
+      row = { element, body };
       this.rows.set(key, row);
       while (this.rows.size > this.maxRows) {
         const oldest = this.rows.keys().next().value;
@@ -32,7 +40,8 @@ export class TranscriptView {
     row.phase = phase;
     row.timestamp = timestamp;
     row.element.dataset.phase = phase;
-    row.element.textContent = phase === "failed"
+    row.body.lang = /[\u0600-\u06ff]/.test(text) || phase === "failed" ? "ur" : "en";
+    row.body.textContent = phase === "failed"
       ? text ? `${text} (جواب مکمل نہیں ہو سکا)` : 'جواب مکمل نہیں ہو سکا۔'
       : text + (phase === "interrupted" ? " (interrupted)" : "");
     if (follow) this.container.scrollTop = this.container.scrollHeight;
