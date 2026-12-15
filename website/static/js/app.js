@@ -198,6 +198,11 @@ async function checkedResponse(response, failureMessage) {
       setStatus(expiredShoppingMessage);
       throw new Error(expiredShoppingMessage);
     }
+    if (response.status === 503 && error?.error === "backend_unavailable_check_cart_before_retry") {
+      const message = "The ordering service is temporarily unavailable. Wait a moment and retry Zara. If you were changing your cart, review it before trying that change again.";
+      setStatus(message);
+      throw new Error(message);
+    }
     const message = failureMessage || "The request could not be completed. Refresh the page and review your cart.";
     if (!failureMessage) setStatus(message);
     throw new Error(message);
@@ -220,7 +225,12 @@ async function shoppingSession() {
       const state = await response.json();
       try { window.sessionStorage.setItem(key, state.session_id); } catch { /* Memory only. */ }
       return state.session_id;
-    })();
+    })().catch((error) => {
+      // Release failed setup so the next explicit attempt can reach the service again.
+      // Expired sessions stay blocked until the user starts a new cart.
+      if (!shoppingSessionExpired) shoppingSessionPromise = null;
+      throw error;
+    });
   }
   return shoppingSessionPromise;
 }
@@ -502,7 +512,10 @@ async function application() {
     let storage = null;
     try { storage = window.sessionStorage; } catch { /* Memory-only session. */ }
     return new Application({ sessionId, transport, render: renderApplication, onError: setStatus, storage });
-  })();
+  })().catch((error) => {
+    if (!shoppingSessionExpired) applicationPromise = null;
+    throw error;
+  });
   return applicationPromise;
 }
 

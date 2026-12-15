@@ -106,3 +106,62 @@ test("mid-session expiry clears the saved handle and shows an honest status", as
   assert.equal(saved.getItem(key), null);
   assert.match(messages[0], /earlier order status is unavailable/);
 });
+
+test("a temporary session outage can recover on the next attempt without reloading", async () => {
+  const saved = storage();
+  const calls = [];
+  const request = transport(saved, async (url) => {
+    calls.push(url);
+    if (calls.length === 1) return {
+      ok: false, status: 503,
+      json: async () => ({ error: "backend_unavailable_check_cart_before_retry" }),
+    };
+    return ok({ session_id: "recovered" });
+  });
+  const failed = await Promise.allSettled([request(), request()]);
+  assert.ok(failed.every(result => result.status === "rejected"));
+  assert.match(failed[0].reason.message, /temporarily unavailable/);
+  assert.deepEqual(calls, ["/api/v2/app/sessions"]);
+  await Promise.all([request(), request()]);
+  assert.equal(calls.filter(url => url === "/api/v2/app/sessions").length, 2);
+  assert.equal(saved.getItem(key), "recovered");
+});
+
+test("failed reattachment preserves the cart handle and retries attachment only", async () => {
+  const saved = storage();
+  saved.setItem(key, "existing-cart");
+  let attempts = 0;
+  const request = transport(saved, async (url, options) => {
+    if (url === "/api/v2/app/sessions/attach") {
+      assert.equal(JSON.parse(options.body).session_id, "existing-cart");
+      if (++attempts === 1) throw new TypeError("Failed to fetch");
+      return ok({ session_id: "existing-cart" });
+    }
+    assert.equal(url, "/api/app/context");
+    return ok({});
+  });
+  await assert.rejects(request(), /Failed to fetch/);
+  assert.equal(saved.getItem(key), "existing-cart");
+  await request();
+  assert.equal(attempts, 2);
+});
+
+test("application setup retries a failed catalog read while retaining its session", async () => {
+  const calls = [];
+  const sandbox = vm.createContext({
+    window: { sessionStorage: storage() }, setStatus() {}, renderApplication() {},
+    Application: class { constructor(options) { this.sessionId = options.sessionId; } },
+    fetch: async (url) => {
+      calls.push(url);
+      if (url === "/api/v2/app/sessions") return ok({ session_id: "same-cart" });
+      if (calls.length === 2) return { ok: false, status: 503, json: async () => ({}) };
+      return ok({ items: [], service_fee_pkr: 50 });
+    },
+  });
+  vm.runInContext(source + "\nlet applicationPromise = null; let catalogItems; let catalogServiceFee;\n"
+    + app.slice(app.indexOf("async function application()"), app.indexOf("async function renderApplication(")), sandbox);
+  await assert.rejects(vm.runInContext("application()", sandbox), /could not be completed/);
+  const recovered = await vm.runInContext("application()", sandbox);
+  assert.equal(recovered.sessionId, "same-cart");
+  assert.deepEqual(calls, ["/api/v2/app/sessions", "/api/catalog/items", "/api/catalog/items"]);
+});
