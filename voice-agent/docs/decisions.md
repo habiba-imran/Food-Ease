@@ -21,9 +21,11 @@ Newest entries at the top.
   Preserve providers, voice, endpointing/interruption, speculative-generation
   restrictions, recording and hosting plans.
 - **Evidence:** [Maintenance report](../../deployment/LATENCY_RECOVERY_2026-12-15.md).
-  Local regressions verify fewer network operations. The approved hosted synthetic
-  attempt encountered connection failures before dispatch; caller-heard latency
-  and the cause of the full reported delay remain unverified.
+  Local regressions verify fewer network operations. Initial synthetic setup
+  attempts encountered connection failures/rollout delay; the final deployed Urdu
+  test received intro audio in 10.754 s and reply audio 3.036 s after synthetic
+  speech ended. These single synthetic results do not establish physical-device
+  listening quality, cold-start guarantees or the cause of the earlier full delay.
 - **Date:** 2026-12-15.
 
 ---

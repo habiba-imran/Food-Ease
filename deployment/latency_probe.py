@@ -5,8 +5,8 @@ received audio timing measures a synthetic RTC client, not human-heard latency.
 """
 from __future__ import annotations
 
-import asyncio
 import argparse
+import asyncio
 import json
 import time
 import traceback
@@ -14,13 +14,12 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import httpx
-from livekit import rtc
-from livekit.agents.types import APIConnectOptions
-from livekit.agents.utils import http_context
-
 from cloud import local_environment, redact
 from foodease_agent.config import load_config
 from foodease_agent.session import build_tts
+from livekit import rtc
+from livekit.agents.types import APIConnectOptions
+from livekit.agents.utils import http_context
 
 BASE = "https://food-ease-seven.vercel.app"
 
@@ -29,12 +28,14 @@ async def probe():
     started = time.perf_counter()
     result = {"microphone_used": False, "recording_saved": False, "orders_submitted": 0}
     app, user = rtc.Room(), rtc.Room()
-    client = httpx.AsyncClient(timeout=12, trust_env=False, headers={"Origin": BASE})
+    client = httpx.AsyncClient(timeout=12, trust_env=False, headers={"Origin": BASE},
+                               limits=httpx.Limits(keepalive_expiry=120))
     sid = prepared = None
     request_id = "latency-" + uuid4().hex
     tasks, streams = [], []
     intro_done, reply_done, first_audio = asyncio.Event(), asyncio.Event(), asyncio.Event()
     phase = "intro"
+    source = None
     tts = build_tts(load_config(environ=local_environment()))
 
     def mark(name):
@@ -42,6 +43,8 @@ async def probe():
 
     async def http(path, body=None):
         headers = {"X-FoodEase-Session": sid} if sid else {}
+        if path == "/api/v2/app/action":
+            headers["Accept"] = "application/vnd.foodease.action-context+json"
         response = await client.request("POST" if body is not None else "GET", BASE + path,
                                         json=body, headers=headers)
         response.raise_for_status()
@@ -55,8 +58,8 @@ async def probe():
             value["context_revision"] = revision
         return json.dumps(value)
 
-    async def context():
-        snapshot = await http("/api/v2/app/context")
+    async def context(snapshot=None):
+        snapshot = snapshot if snapshot is not None else await http("/api/v2/app/context")
         await app.local_participant.publish_data(
             event("app.context_updated", snapshot, snapshot["revision"]),
             reliable=True, topic="foodease.context.v2")
@@ -71,8 +74,12 @@ async def probe():
         }:
             raise ValueError("probe does not permit cart changes or checkout")
         response = await http("/api/v2/app/action", body)
-        await context()
-        return json.dumps(response)
+        receipt = response.get("result", response)
+        snapshot = response.get("context")
+        if snapshot is None and receipt["payload"]["operation"] == "get_current_context":
+            snapshot = receipt["payload"]["verified_state"]["snapshot"]
+        await context(snapshot)
+        return json.dumps(receipt)
 
     @app.on("participant_connected")
     def joined(participant):
@@ -108,11 +115,12 @@ async def probe():
             tasks.append(asyncio.create_task(consume(track)))
 
     async def run():
-        nonlocal sid, prepared, phase
+        nonlocal sid, prepared, phase, source
         sid = (await http("/api/v2/app/sessions", {}))["session_id"]
         prepared = await http("/assist/v2/assist/start", {"request_id": request_id, "consent": True})
         mark("session_prepared")
-        await asyncio.gather(app.connect(prepared["livekit_url"], prepared["tokens"]["app"]["token"]),
+        await asyncio.gather(app.connect(prepared["livekit_url"], prepared["tokens"]["app"]["token"],
+                                        rtc.RoomOptions(auto_subscribe=False)),
                              user.connect(prepared["livekit_url"], prepared["tokens"]["user"]["token"]))
         app.local_participant.register_rpc_method("foodease.action.v2", action)
         source = rtc.AudioSource(tts.sample_rate, tts.num_channels)
@@ -147,7 +155,6 @@ async def probe():
         await reply_done.wait()
         result["reply_after_speech_ms"] = round(result["reply_first_audio_ms"] - result["synthetic_speech_ended_ms"], 2)
         result["completed"] = True
-        await source.aclose()
 
     try:
         async with http_context.open():
@@ -165,6 +172,8 @@ async def probe():
             except Exception as error:
                 result["cleanup_error_type"] = type(error).__name__
         await asyncio.gather(app.disconnect(), user.disconnect(), return_exceptions=True)
+        if source is not None:
+            await source.aclose()
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)

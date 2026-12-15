@@ -7,8 +7,13 @@ joins, bounds initial setup fetches and negotiates an authoritative context with
 each action result to avoid a second HTTP request. Cart/revision/consent and
 interruption behavior are preserved. **123 focused worker tests, 93 JavaScript
 tests and 37 authority/proxy/application checks passed**; scoped lint/syntax pass.
-The live synthetic probe hit network/RTC failures before worker dispatch, so no
-live reply-latency improvement is claimed. Deployment is pending. See the
+Initial synthetic setup probes hit network/RTC failures and a rollout timeout.
+The final hosted Urdu test passed: first received intro audio **10.754 s** after
+test start and first reply audio **3.036 s** after synthetic speech ended; cleanup
+was confirmed. These are single synthetic measurements, not human-heard scores
+or cold-start guarantees. Source **e5c887ae** is pushed; Vercel
+and Render serve the matching update and worker **xopsH3gQW22e** was observed
+**Running in ap-south**, preserving production provider settings. See the
 [maintenance report](../../deployment/LATENCY_RECOVERY_2026-12-15.md).
 
 **Conversational Urdu personality — 2026-11-22.** Zara now has a warm, gently

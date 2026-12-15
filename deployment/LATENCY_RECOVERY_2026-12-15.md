@@ -54,16 +54,53 @@ speech. Session-end confirmation also timed out; both local RTC seats disconnect
 and the server's normal startup-expiry policy remains responsible for its prepared
 generation. No microphone, recording, cart change or order was used.
 
-Consequently, the user's full multi-minute delay and live conversational latency
-have not been reproduced as a provider/model bottleneck. Network reliability and
-free-plan cold starts remain separate possibilities; they are not claimed as a
-proven cause. The synthetic probe is diagnostic tooling, not human listening evidence.
+The user's full multi-minute delay was not reproduced as a provider/model bottleneck.
+Network reliability and free-plan cold starts remain separate possibilities; they
+are not claimed as a proven cause. The synthetic probe is diagnostic tooling, not
+human listening evidence.
 
 ## Deployment
 
-Pending matched Git/Vercel/Render publication and a code-only deployment of the
-existing LiveKit agent, preserving its production secrets. Update this section
-after observing the actual rollout.
+Source **e5c887ae** was pushed to the existing production branch. Vercel and
+Render both serve `zara-36`; negotiated action/context responses were verified
+through both origins. A read returned in **188.11 ms** directly from Render and
+**761.19 ms** through Vercel in individual checks. These numbers describe that
+HTTP read, not full voice replies or comparative percentiles.
+
+The existing LiveKit agent's code-only deployment completed. Version
+**xopsH3gQW22e** was observed **Running** in `ap-south`. Production provider
+secrets/settings were preserved. Build and status output are retained locally in
+`deployment/evidence/latency-2026-12-15/`.
+
+A further synthetic setup attempt during the worker rollout prepared a session
+in 3,691.82 ms and seats/context in 8,656.63 ms, but reached its one-minute deadline
+before worker activation. Its server generation was successfully cleaned up.
+This is a rollout observation, not a normal warm-start or spoken-latency result.
+
+## Final hosted voice result
+
+After the new worker was confirmed Running, the approved synthetic Urdu test
+completed successfully against the actual Vercel/Render/LiveKit/STT/LLM/TTS path:
+
+| Stage | Observed time |
+| --- | --- |
+| Hosted session prepared | 2,631.94 ms after test start |
+| Both seats and initial context ready | 5,574.93 ms after test start |
+| Worker active | 10,308.16 ms after test start |
+| First incoming intro audio above the probe threshold | 10,753.63 ms after test start |
+| User transcription received | 1,342.38 ms after synthetic speech ended |
+| First incoming reply audio above the probe threshold | **3,036.21 ms after synthetic speech ended** |
+
+The tested utterance asked for menu categories. The test completed and the hosted
+generation was confirmed ended. No microphone, recording, cart change or order
+was used. Raw allowlisted timing data is in
+[`voice-probe-final.json`](evidence/latency-2026-12-15/voice-probe-final.json).
+
+This is one synthetic client measurement after deployment, not p50/p95, a cold-start
+guarantee, physical-device/acoustic validation or a human listening score. The
+native RTC diagnostic process emitted FFI-handle destructor assertions after its
+successful result/cleanup; no browser or worker failure is inferred from that
+process-exit diagnostic.
 
 ## Documentation consulted
 

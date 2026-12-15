@@ -1,0 +1,15 @@
+{
+  "microphone_used": false,
+  "recording_saved": false,
+  "orders_submitted": 0,
+  "session_prepared_ms": 2631.94,
+  "seats_ready_ms": 5574.93,
+  "worker_active_ms": 10308.16,
+  "intro_first_audio_ms": 10753.63,
+  "synthetic_speech_ended_ms": 18726.59,
+  "transcription_received_ms": 20068.97,
+  "reply_first_audio_ms": 21762.8,
+  "reply_after_speech_ms": 3036.21,
+  "completed": true,
+  "session_cleaned": true
+}
