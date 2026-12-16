@@ -29,7 +29,7 @@ def test_urdu_uses_short_speech_gate_even_with_older_cloud_thresholds(monkeypatc
     assert options["enabled"] is True
     assert options["mode"] == "vad"
     assert options["min_duration"] == 0.35 and options["min_words"] == 0
-    assert options["resume_false_interruption"] is False
+    assert options["resume_false_interruption"] is True
 
 
 def test_english_preserves_existing_interruption_policy(monkeypatch):

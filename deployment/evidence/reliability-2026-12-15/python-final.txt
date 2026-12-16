@@ -1,0 +1,84 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 30%]
+........................................................................ [ 41%]
+...................................F.................................... [ 51%]
+........................................................................ [ 61%]
+........................................................................ [ 72%]
+........................................................................ [ 82%]
+........................................................................ [ 92%]
+.....F............F..FF.............................                     [100%]
+================================== FAILURES ===================================
+____________________ test_no_mock_imports_outside_adapters ____________________
+voice-agent\tests\test_no_mock_leak.py:31: in test_no_mock_imports_outside_adapters
+    assert offenders == [], f"mock imported outside adapters/: {offenders}"
+E   AssertionError: mock imported outside adapters/: ['src\\foodease_agent\\integration\\scenarios.py']
+E   assert ['src\\foodea...scenarios.py'] == []
+E
+E     Left contains one more item: 'src\\foodease_agent\\integration\\scenarios.py'
+E     Use -v to get more diff
+_ test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[website] _
+orchestration\tests\test_final_delivery.py:63: in test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop
+    assert time.monotonic() < deadline, "Child blocked inspecting its open stdin"
+E   AssertionError: Child blocked inspecting its open stdin
+E   assert 4802.234 < 4802.218
+E    +  where 4802.234 = <built-in function monotonic>()
+E    +    where <built-in function monotonic> = time.monotonic
+_ test_acceptance_preparation_covers_all_final_scenarios_and_never_passes_empty_evidence _
+orchestration\tests\test_final_delivery.py:210: in test_acceptance_preparation_covers_all_final_scenarios_and_never_passes_empty_evidence
+    tool.prepare(tmp_path)
+orchestration\tools\final_acceptance.py:63: in prepare
+    "scenarios": scenarios(),
+                 ^^^^^^^^^^^
+orchestration\tools\final_acceptance.py:28: in scenarios
+    rf"^\| ({pattern}) \| (.*?) \| (.*?) \|$", path.read_text(encoding="utf-8"), re.M
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: 'C:\\HCI-PROJECT\\Zainab_Web_Application_UI_UX_Requirements_Specification (1).md'
+_____ test_missing_fake_or_path_escaping_evidence_cannot_close_live_gate ______
+orchestration\tests\test_final_delivery.py:255: in test_missing_fake_or_path_escaping_evidence_cannot_close_live_gate
+    tool.prepare(tmp_path)
+orchestration\tools\final_acceptance.py:63: in prepare
+    "scenarios": scenarios(),
+                 ^^^^^^^^^^^
+orchestration\tools\final_acceptance.py:28: in scenarios
+    rf"^\| ({pattern}) \| (.*?) \| (.*?) \|$", path.read_text(encoding="utf-8"), re.M
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: 'C:\\HCI-PROJECT\\Zainab_Web_Application_UI_UX_Requirements_Specification (1).md'
+_ test_acceptance_calculator_checks_all_targets_and_does_not_omit_failed_attempts _
+orchestration\tests\test_final_delivery.py:306: in test_acceptance_calculator_checks_all_targets_and_does_not_omit_failed_attempts
+    tool, path, data = synthetic_complete_manifest(tmp_path)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+orchestration\tests\test_final_delivery.py:268: in synthetic_complete_manifest
+    tool.prepare(tmp_path)
+orchestration\tools\final_acceptance.py:63: in prepare
+    "scenarios": scenarios(),
+                 ^^^^^^^^^^^
+orchestration\tools\final_acceptance.py:28: in scenarios
+    rf"^\| ({pattern}) \| (.*?) \| (.*?) \|$", path.read_text(encoding="utf-8"), re.M
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\habiba\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: 'C:\\HCI-PROJECT\\Zainab_Web_Application_UI_UX_Requirements_Specification (1).md'
+=========================== short test summary info ===========================
+FAILED voice-agent\tests\test_no_mock_leak.py::test_no_mock_imports_outside_adapters
+FAILED voice-agent\test_final_delivery.py::test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[website]
+FAILED voice-agent\test_final_delivery.py::test_acceptance_preparation_covers_all_final_scenarios_and_never_passes_empty_evidence
+FAILED voice-agent\test_final_delivery.py::test_missing_fake_or_path_escaping_evidence_cannot_close_live_gate
+FAILED voice-agent\test_final_delivery.py::test_acceptance_calculator_checks_all_targets_and_does_not_omit_failed_attempts
+5 failed, 695 passed, 3 warnings in 193.03s (0:03:13)

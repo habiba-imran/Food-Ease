@@ -103,7 +103,10 @@ class LiveConversationRuntime:
         self.authored_speeches: dict[str, str] = {}
         self._saying: tuple[str, str, bool] | None = None
         self._handlers = {
-            "conversation_item_added": log_metrics,
+            "conversation_item_added": self.on_metrics,
+            "user_transcription_timeout": lambda event: self.recovery.observe(
+                "transcription_timeout"
+            ),
             "speech_created": self.on_speech_created,
             "user_state_changed": self.on_user_state,
             "agent_state_changed": self.on_agent_state,
@@ -129,6 +132,10 @@ class LiveConversationRuntime:
 
     def t(self, template: str, **values) -> str:
         return render(template, self.language, **values)
+
+    def on_metrics(self, event: Any) -> None:
+        snapshot = getattr(self, "snapshot", None)
+        log_metrics(event, session_id=snapshot.session_id if snapshot is not None else None)
 
     async def prepare(self, *, snapshot: ContextSnapshot | None = None) -> None:
         # The factory has just fetched a correlated authority receipt. Reuse that
@@ -1254,6 +1261,9 @@ class LiveConversationRuntime:
 
     def on_session_close(self, event: Any) -> None:
         if not self.closed:
+            reason = getattr(event, "reason", "unknown")
+            self.recovery.observe("session_closed", reason=str(reason),
+                                  failed=getattr(event, "error", None) is not None)
             self.end_local()
             self._publish("agent.control", {"intent": "end", "mode": None})
 

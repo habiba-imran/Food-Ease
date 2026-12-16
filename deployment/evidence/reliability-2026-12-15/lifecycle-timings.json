@@ -1,0 +1,37 @@
+﻿{
+  "evidence_kind": "offline_mocked_lifecycle",
+  "before": {
+    "permission_outcome": "pending_at_250ms",
+    "permission_observed_ms": 276.249,
+    "mocked_warm_start_ms": [
+      1.149,
+      0.332,
+      0.256,
+      0.219,
+      0.196,
+      0.18,
+      0.186,
+      0.227,
+      0.252,
+      0.261
+    ],
+    "mocked_warm_starts": 10
+  },
+  "after": {
+    "permission_outcome": "rejected",
+    "permission_observed_ms": 63.737,
+    "mocked_warm_start_ms": [
+      1.567,
+      0.707,
+      0.357,
+      0.37,
+      0.406,
+      0.232,
+      0.181,
+      0.335,
+      0.467,
+      0.332
+    ],
+    "mocked_warm_starts": 10
+  }
+}

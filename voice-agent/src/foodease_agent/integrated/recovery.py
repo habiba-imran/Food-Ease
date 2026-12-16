@@ -24,7 +24,12 @@ class RuntimeRecovery:
     def observe(self, kind: str, **fields) -> None:
         self.observations.append({"kind": kind, "monotonic": time.monotonic(), **fields})
         # Existing observations contain only state/timing metadata, never speech.
-        logger.info("foodease_runtime_event %s", json.dumps({"kind": kind, **fields}))
+        snapshot = getattr(self.runtime, "snapshot", None)
+        logger.info("foodease_runtime_event %s", json.dumps({
+            "kind": kind,
+            "session_id": snapshot.session_id if snapshot is not None else None,
+            **fields,
+        }))
 
     def revoke(self) -> None:
         runtime = self.runtime
@@ -41,6 +46,9 @@ class RuntimeRecovery:
 
     def provider_error(self, event: Any) -> None:
         runtime, error = self.runtime, event.error
+        if not runtime.closed:
+            self.observe("provider_error_observed", component=getattr(error, "type", "unknown"),
+                         recoverable=bool(getattr(error, "recoverable", True)))
         if runtime.closed or getattr(error, "recoverable", True):
             return
         kind = getattr(error, "type", "unknown")

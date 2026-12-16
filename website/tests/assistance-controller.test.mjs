@@ -84,6 +84,55 @@ test("permission denial never prepares or dispatches assistance", async () => {
   assert.deepEqual(calls, []);
 });
 
+test("startup deadline settles without waiting for permission and stops late capture", async () => {
+  const f = fixture("permission");
+  f.controller.timeoutMs = 20;
+  const start = f.controller.start();
+  await f.entered.promise;
+  await assert.rejects(start, /too long/);
+  assert.equal(f.calls.includes("start"), false);
+  f.pending.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(f.counts().stops > 0);
+});
+
+test("one transient status failure preserves a live conversation; recovery clears the failure budget", async () => {
+  const f = fixture();
+  f.controller.monitorMs = 5;
+  const api = f.controller.api;
+  let checks = 0;
+  f.controller.api = async (...args) => {
+    if (args[0] === "status" && ++checks === 2) throw new Error("temporary network failure");
+    return api(...args);
+  };
+  await f.controller.start();
+  try {
+    const deadline = Date.now() + 1500;
+    while (checks < 3 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(f.controller.current.cancelled, false);
+    assert.ok(checks >= 3);
+  } finally { await f.controller.end(); }
+});
+
+test("repeated status failures stop capture after a bounded retry budget", async () => {
+  const f = fixture();
+  f.controller.monitorMs = 5;
+  await f.controller.start();
+  const api = f.controller.api;
+  f.controller.api = async (...args) => {
+    if (args[0] === "status") throw new Error("offline");
+    return api(...args);
+  };
+  try {
+    const deadline = Date.now() + 1500;
+    while (!f.controller.current.cancelled && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(f.controller.current.cancelled, true);
+    assert.ok(f.counts().stops > 0);
+  } finally { await f.controller.end(); }
+});
+
 test("late cancelled permission cannot change a newer active generation's state", async () => {
   const late = deferred();
   const states = [];

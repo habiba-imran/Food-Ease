@@ -1,0 +1,125 @@
+........................................................................ [ 10%]
+..................................E.........................E........... [ 20%]
+................EEEE.................................................... [ 30%]
+........................................................................ [ 41%]
+...................................F.................................... [ 51%]
+........................................................................ [ 61%]
+...E.................................E..E............................... [ 72%]
+........................................................................ [ 82%]
+........................................................................ [ 92%]
+....EEE...........EE.EE.............................                     [100%]
+=================================== ERRORS ====================================
+___ ERROR at setup of test_drift_check_detects_modified_and_missing_handoff ___
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_______ ERROR at setup of test_sqlite_coordinates_separate_connections ________
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:558: in setup
+    return super().setup()
+           ^^^^^^^^^^^^^^^
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+__ ERROR at setup of test_prepare_has_unrun_human_gate_and_preserves_ratings __
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+______ ERROR at setup of test_live_campaign_requires_explicit_cost_flag _______
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+__ ERROR at setup of test_live_campaign_without_environment_key_cannot_start __
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_campaign_driver_with_local_model_fixture_uses_real_http_authority _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:558: in setup
+    return super().setup()
+           ^^^^^^^^^^^^^^^
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_______________ ERROR at setup of test_v79_inject_metrics_jsonl _______________
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+______________ ERROR at setup of test_summarize_excludes_dry_run ______________
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_____________ ERROR at setup of test_generate_report_from_fixture _____________
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[orchestration] _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[website] _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_configurable_startup_waits_for_cold_import_and_cleans_up_on_timeout _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_acceptance_preparation_covers_all_final_scenarios_and_never_passes_empty_evidence _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_metrics_reject_nonfinite_wrong_clock_and_provider_time _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_missing_fake_or_path_escaping_evidence_cannot_close_live_gate _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+_ ERROR at setup of test_acceptance_calculator_checks_all_targets_and_does_not_omit_failed_attempts _
+voice-agent\.venv\Lib\site-packages\pytest_asyncio\plugin.py:926: in pytest_fixture_setup
+    return (yield)
+            ^^^^^
+E   PermissionError: [WinError 5] Access is denied: 'C:\\HCI-PROJECT\\tmp\\pytest-of-habiba'
+================================== FAILURES ===================================
+____________________ test_no_mock_imports_outside_adapters ____________________
+voice-agent\tests\test_no_mock_leak.py:31: in test_no_mock_imports_outside_adapters
+    assert offenders == [], f"mock imported outside adapters/: {offenders}"
+E   AssertionError: mock imported outside adapters/: ['src\\foodease_agent\\integration\\scenarios.py']
+E   assert ['src\\foodea...scenarios.py'] == []
+E
+E     Left contains one more item: 'src\\foodease_agent\\integration\\scenarios.py'
+E     Use -v to get more diff
+=========================== short test summary info ===========================
+FAILED voice-agent\tests\test_no_mock_leak.py::test_no_mock_imports_outside_adapters
+ERROR voice-agent\tests\test_contract_v2.py::test_drift_check_detects_modified_and_missing_handoff
+ERROR voice-agent\tests\test_groq_capacity.py::test_sqlite_coordinates_separate_connections
+ERROR voice-agent\tests\test_integrated_campaign.py::test_prepare_has_unrun_human_gate_and_preserves_ratings
+ERROR voice-agent\tests\test_integrated_campaign.py::test_live_campaign_requires_explicit_cost_flag
+ERROR voice-agent\tests\test_integrated_campaign.py::test_live_campaign_without_environment_key_cannot_start
+ERROR voice-agent\tests\test_integrated_campaign.py::test_campaign_driver_with_local_model_fixture_uses_real_http_authority
+ERROR voice-agent\tests\test_phase7.py::test_v79_inject_metrics_jsonl - Permi...
+ERROR voice-agent\tests\test_phase9.py::test_summarize_excludes_dry_run - Per...
+ERROR voice-agent\tests\test_phase9.py::test_generate_report_from_fixture - P...
+ERROR voice-agent\test_final_delivery.py::test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[orchestration]
+ERROR voice-agent\test_final_delivery.py::test_owned_child_can_inspect_stdin_then_receive_private_graceful_stop[website]
+ERROR voice-agent\test_final_delivery.py::test_configurable_startup_waits_for_cold_import_and_cleans_up_on_timeout
+ERROR voice-agent\test_final_delivery.py::test_acceptance_preparation_covers_all_final_scenarios_and_never_passes_empty_evidence
+ERROR voice-agent\test_final_delivery.py::test_metrics_reject_nonfinite_wrong_clock_and_provider_time
+ERROR voice-agent\test_final_delivery.py::test_missing_fake_or_path_escaping_evidence_cannot_close_live_gate
+ERROR voice-agent\test_final_delivery.py::test_acceptance_calculator_checks_all_targets_and_does_not_omit_failed_attempts
+1 failed, 683 passed, 1 warning, 16 errors in 223.49s (0:03:43)

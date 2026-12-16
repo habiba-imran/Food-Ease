@@ -1,0 +1,84 @@
+
+Running 2 tests using 1 worker
+
+node : (node:10464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:191
++ ... ython.exe'; node tools/browser-test.mjs tests/browser/lifecycle-edge- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:10464) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+provider failed component=stt_error error_type=TimeoutError status=None
+  x  1 tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › stt failure stops voice-only capture and preserves manual cart (20.2s)
+(node:3576) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+provider failed component=tts_error error_type=TimeoutError status=None
+  x  2 tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › tts failure stops voice-only capture and preserves manual cart (5.2s)
+
+
+  1) tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › stt failure stops voice-only capture and preserves manual cart
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-voice-controls]').getByRole('status')
+    Expected substring: "Voice is unavailable"
+    Error: strict mode violation: locator('[data-voice-controls]').getByRole('status') resolved to 3 elements:
+        1) <p role="status" aria-atomic="true" class="voice-feedback" data-voice-feedback="">Retry Voice Assistant</p> aka getByRole('status').filter({ hasText: 'Retry Voice Assistant' })
+        2) <p lang="en" dir="ltr" role="status" aria-atomic="true" class="dialog-status" data-dialog-status="">Voice is unavailable. You can type your request o…</p> aka getByText('Voice is unavailable. You can')
+        3) <p role="status" aria-atomic="true" data-wake-status="">Hey Zara enabled. Waiting for voice cleanup or fo…</p> aka getByText('Hey Zara enabled. Waiting for')
+
+    Call log:
+      - Expect "toContainText" locator('[data-voice-controls]').getByRole('status') with timeout 15000ms
+      - waiting for locator('[data-voice-controls]').getByRole('status')
+
+
+      20 |   await expect.poll(() => page.evaluate(() => window.captured.every(track => track.readyState === 'ended'))).toBe(true);
+      21 |   await expect(page.locator('[data-cart-count]')).toHaveText('1');
+    > 22 |   await expect(panel(page).getByRole('status')).toContainText('Voice is unavailable');
+         |                                                 ^
+      23 | });
+      24 |
+      25 | test.beforeEach(async ({ page }) => {
+        at C:\HCI-PROJECT\website\tests\browser\lifecycle-edge-cases.spec.mjs:22:49
+
+    Error Context: test-results\lifecycle-edge-cases-stt-f-d80ab-e-and-preserves-manual-cart\error-context.md
+
+  2) tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › tts failure stops voice-only capture and preserves manual cart
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-voice-controls]').getByRole('status')
+    Expected substring: "Voice is unavailable"
+    Error: strict mode violation: locator('[data-voice-controls]').getByRole('status') resolved to 3 elements:
+        1) <p role="status" aria-atomic="true" class="voice-feedback" data-voice-feedback="">Retry Voice Assistant</p> aka getByRole('status').filter({ hasText: 'Retry Voice Assistant' })
+        2) <p lang="en" dir="ltr" role="status" aria-atomic="true" class="dialog-status" data-dialog-status="">Voice is unavailable. Your microphone is off. Res…</p> aka getByText('Voice is unavailable. Your')
+        3) <p role="status" aria-atomic="true" data-wake-status="">Starting wake listening. Allow microphone access …</p> aka getByText('Starting wake listening.')
+
+    Call log:
+      - Expect "toContainText" locator('[data-voice-controls]').getByRole('status') with timeout 15000ms
+      - waiting for locator('[data-voice-controls]').getByRole('status')
+
+
+      20 |   await expect.poll(() => page.evaluate(() => window.captured.every(track => track.readyState === 'ended'))).toBe(true);
+      21 |   await expect(page.locator('[data-cart-count]')).toHaveText('1');
+    > 22 |   await expect(panel(page).getByRole('status')).toContainText('Voice is unavailable');
+         |                                                 ^
+      23 | });
+      24 |
+      25 | test.beforeEach(async ({ page }) => {
+        at C:\HCI-PROJECT\website\tests\browser\lifecycle-edge-cases.spec.mjs:22:49
+
+    Error Context: test-results\lifecycle-edge-cases-tts-f-f2acf-e-and-preserves-manual-cart\error-context.md
+
+  2 failed
+    tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › stt failure stops voice-only capture and preserves manual cart
+    tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › tts failure stops voice-only capture and preserves manual cart

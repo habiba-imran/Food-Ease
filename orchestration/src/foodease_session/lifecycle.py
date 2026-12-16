@@ -108,6 +108,7 @@ class Generation:
     reason: str | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     task: asyncio.Task | None = None
+    health_failures: int = 0
 
 
 class AssistanceService:
@@ -418,7 +419,11 @@ class AssistanceService:
                 await self.authority.check(owner, sid)
                 if self._expired(record):
                     await self._stop(record, "expired")
-            except LifecycleError:
+            except LifecycleError as error:
+                if error.status >= 500:
+                    # Reachability is not evidence that consent or ownership
+                    # expired. Report the outage without destroying the RTC job.
+                    raise
                 await self._stop(record, "shopping_session_unavailable")
         return self._view(record)
 
@@ -443,8 +448,15 @@ class AssistanceService:
                 try:
                     await self.authority.check(record.owner, record.startup.binding.session_id)
                     await self._seats(record, agent=True)
-                except Exception:
-                    await self._stop(record, "seat_disconnected_or_authority_unavailable")
+                    record.health_failures = 0
+                except Exception as error:
+                    record.health_failures += 1
+                    trace(record, "health_check_failed")
+                    # Allow SDK reconnection and transient control-plane outages.
+                    # Authorization/binding failures still revoke immediately.
+                    terminal = isinstance(error, LifecycleError) and error.status in {401, 403, 410}
+                    if terminal or record.health_failures >= 3:
+                        await self._stop(record, "seat_disconnected_or_authority_unavailable")
 
     async def close(self) -> None:
         await asyncio.gather(

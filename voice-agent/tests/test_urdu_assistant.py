@@ -219,10 +219,19 @@ async def test_production_factory_passes_urdu_setting_to_agent_and_runtime(monke
         factory, "build_session_kwargs", lambda settings, **kwargs: SessionBundle({}, "B", False)
     )
     monkeypatch.setattr(factory, "AgentSession", lambda **kwargs: Session())
+    from foodease_agent.adapters.integrated_startup import IntegratedRoomGate
+    from test_integrated_rpc_worker import Room
+
+    room = Room()
+    # The production factory requires a correlated startup binding, even when
+    # provider clients are mocked. Use this exact authority in the room fixture.
+    room.website = adapter
+    room.startup.binding.session_id = adapter.session_id
+    gate = IntegratedRoomGate(room, room.startup)
     runtime = await factory.create_integrated_runtime(
         SimpleNamespace(proc=SimpleNamespace(userdata={})),
-        None,
-        None,
+        room.startup,
+        gate,
     )
     try:
         assert runtime.language == runtime.agent.language == "ur"
@@ -230,3 +239,4 @@ async def test_production_factory_passes_urdu_setting_to_agent_and_runtime(monke
         assert "خوش آمدید" in runtime.session.spoken[-1]
     finally:
         await runtime.close()
+        gate.close()

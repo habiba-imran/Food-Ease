@@ -96,6 +96,9 @@ export class LiveKitSeats {
         for (const track of this.media.getAudioTracks()) {
           await this.user.localParticipant.publishTrack(track, { source: this.sdk.Track.Source.Microphone });
           check();
+          track.addEventListener?.("ended", () => {
+            if (!this.closed) this.failConnection("The microphone disconnected. Reconnect it and restart Zara.");
+          }, { once: true });
         }
       }
       return this;
@@ -204,6 +207,10 @@ export class LiveKitSeats {
     if (this.closed || this.recovering || this.audio.has(id)
         || !["voice", "choice"].includes(this.mode) && !this.typedAudio) return;
     const element = track.attach();
+    element.addEventListener?.("playing", () => {
+      if (!this.closed) console.debug("foodease_voice", { event: "audio_element_playing",
+        session_id: this.prepared.session_id, generation: this.prepared.generation, track_id: id });
+    });
     element.muted = this.paused;
     element.dataset.foodeaseAudio = id;
     this.document.body.append(element);

@@ -9,6 +9,19 @@ const root = page => page.locator('html');
 const panel = page => page.locator('[data-voice-controls]');
 const launcher = page => page.locator('[data-voice-launcher]');
 
+for (const component of ['stt', 'tts']) test(`${component} failure stops voice-only capture and preserves manual cart`, async ({ page }) => {
+  await page.locator('[data-menu-item][data-id="drink-cola"] [data-add-item]').click();
+  await launcher(page).click();
+  await panel(page).locator('[data-voice-use]').click();
+  await expect(root(page)).toHaveAttribute('data-assistance-state', 'voice_active');
+  const sid = await page.evaluate(() => sessionStorage.getItem('foodease.shopping-session.v2'));
+  expect((await page.request.post(`/_test/provider-error/${sid}/${component}`)).ok()).toBe(true);
+  await expect(root(page)).toHaveAttribute('data-assistance-state', 'error');
+  await expect.poll(() => page.evaluate(() => window.captured.every(track => track.readyState === 'ended'))).toBe(true);
+  await expect(page.locator('[data-cart-count]')).toHaveText('1');
+  await expect(panel(page).locator('[data-dialog-status]')).toContainText('Voice is unavailable');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/static/vendor/livekit-client.2.15.4.mjs', route => route.fulfill({ body: fake, contentType: 'text/javascript' }));
   await page.addInitScript(() => {

@@ -21,7 +21,12 @@ class NoProvider(llm.LLM):
 class SegmentedAgent(IntegratedFoodEaseAgent):
     async def tts_node(self, text, model_settings):
         spoken = "".join([chunk async for chunk in text])
-        marker = 1 if "First sentence" in spoken else 2 if "Old second" in spoken else 3
+        if "First sentence" in spoken or "پہلا جملہ" in spoken:
+            marker = 1
+        elif "Old second" in spoken or "دوسرا جملہ" in spoken:
+            marker = 2
+        else:
+            marker = 3
         yield rtc.AudioFrame(struct.pack("<h", marker) * 2400, 24000, 1, 2400)
 
 
@@ -51,6 +56,73 @@ class DrivenSink(AudioOutput):
 
     def clear_buffer(self):
         self.finish(interrupted=True)
+
+
+async def test_native_twenty_multi_sentence_replies_remain_available():
+    """Real SDK, authored text and synthetic PCM; no language/acoustic claim."""
+    sink = DrivenSink()
+    sink.autoplay = True
+    session = AgentSession(llm=NoProvider(), use_tts_aligned_transcript=False)
+    session.output.audio = sink
+    runtime = LiveConversationRuntime(SegmentedAgent(language="ur"), session, WebsiteAdapter())
+    await runtime.prepare()
+    await runtime.select_mode("voice")
+    await session.start(agent=runtime.agent)
+    try:
+        for _ in range(20):
+            handle = runtime.say("پہلا جملہ۔ دوسرا جملہ۔", scope="general")
+            await asyncio.wait_for(handle.wait_for_playout(), 5)
+            assert not handle.interrupted and handle.exception() is None
+            assert not runtime.closed
+        assert sink.frames == [1, 2] * 20
+        assert session.agent_state == "listening"
+    finally:
+        await runtime.close()
+        await session.aclose()
+
+
+async def test_native_false_interruption_resumes_same_speech_without_regeneration():
+    class PausableSink(DrivenSink):
+        def __init__(self):
+            super().__init__()
+            self._capabilities = AudioOutputCapabilities(pause=True)
+            self.resumed = asyncio.Event()
+
+        def resume(self):
+            super().resume()
+            self.resumed.set()
+
+    sink = PausableSink()
+    session = AgentSession(llm=NoProvider(), use_tts_aligned_transcript=False,
+                           turn_handling={"interruption": {"resume_false_interruption": True}})
+    session.output.audio = sink
+    runtime = LiveConversationRuntime(SegmentedAgent(language="ur"), session, WebsiteAdapter())
+    await runtime.prepare()
+    await runtime.select_mode("voice")
+    await session.start(agent=runtime.agent)
+    observed = asyncio.Event()
+    session.on("agent_false_interruption", lambda event: observed.set() if event.resumed else None)
+    try:
+        handle = runtime.say("پہلا جملہ۔ دوسرا جملہ۔", scope="general")
+        await asyncio.wait_for(sink.flushed.wait(), 5)
+        activity = session._activity
+        assert activity is not None and activity._pause_enabled()
+        # Inject the SDK's false-interruption decision, not acoustic inference.
+        activity._update_paused_speech(handle, 0.01)
+        sink.pause()
+        activity._start_false_interruption_timer(0.01)
+        await asyncio.wait_for(observed.wait(), 5)
+        assert sink.resumed.is_set() and not handle.interrupted
+        sink.autoplay = True
+        sink.finish()
+        await asyncio.wait_for(handle.wait_for_playout(), 5)
+        assert sink.frames == [1, 2]
+        assert not runtime.closed
+    finally:
+        sink.autoplay = True
+        sink.finish()
+        await runtime.close()
+        await session.aclose()
 
 
 async def test_native_navigation_finishes_one_sentence_not_the_whole_old_reply():

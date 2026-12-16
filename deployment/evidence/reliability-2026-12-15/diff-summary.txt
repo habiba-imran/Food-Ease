@@ -1,0 +1,23 @@
+ orchestration/src/foodease_session/lifecycle.py    | 18 +++++-
+ orchestration/tests/test_lifecycle.py              | 50 +++++++++++++++
+ voice-agent/docs/STATUS.md                         | 10 +++
+ voice-agent/docs/decisions.md                      | 16 +++++
+ .../src/foodease_agent/integrated/recovery.py      | 10 ++-
+ .../src/foodease_agent/integrated/runtime.py       | 12 +++-
+ .../src/foodease_agent/production_metrics.py       |  4 +-
+ voice-agent/src/foodease_agent/session.py          |  4 +-
+ voice-agent/tests/test_manual_native.py            | 74 ++++++++++++++++++++-
+ voice-agent/tests/test_urdu_assistant.py           | 14 +++-
+ voice-agent/tests/test_urdu_barge_in.py            |  2 +-
+ website/playwright.config.mjs                      |  4 +-
+ website/public/static/js/app.js                    | 17 +++--
+ website/public/static/js/assistance-controller.mjs | 75 +++++++++++++++++-----
+ website/public/static/js/livekit-bridge.mjs        |  7 ++
+ website/static/js/app.js                           | 17 +++--
+ website/static/js/assistance-controller.mjs        | 75 +++++++++++++++++-----
+ website/static/js/livekit-bridge.mjs               |  7 ++
+ website/tests/assistance-controller.test.mjs       | 49 ++++++++++++++
+ .../tests/browser/lifecycle-edge-cases.spec.mjs    | 13 ++++
+ website/tests/recovery.test.mjs                    |  4 +-
+ website/tools/browser-test.mjs                     |  4 +-
+ 22 files changed, 428 insertions(+), 58 deletions(-)

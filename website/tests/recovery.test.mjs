@@ -201,7 +201,9 @@ for (const failure of ["expiry", "status"]) test(`active ${failure} stops resour
     acquireMedia: async () => { starts++; return { getTracks: () => [{ stop: () => stopped++ }] }; },
     api: async name => {
       if (name === "start") return { state: "preparing", generation: "g", ttl_seconds: failure === "expiry" ? 0.02 : 3600 };
-      if (name === "status" && statuses++ > 0) throw new Error("expired credentials");
+      if (name === "status" && statuses++ > 0) {
+        const error = new Error("expired credentials"); error.status = 410; throw error;
+      }
       return { state: name === "end" ? "ended" : "active" };
     }, connectSeats: async () => ({ registerApp() {}, publishFreshContext: async () => ({ revision: 1 }), playbackReady() {}, disconnect() {} }) });
   await c.start();

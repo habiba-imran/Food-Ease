@@ -158,7 +158,7 @@ def build_session_kwargs(
             endpointing_max=ep_max,
             preemptive_enabled=preemptive,
             interruption_mode="vad" if urdu else "adaptive",
-            resume_false_interruption=not urdu,
+            resume_false_interruption=True,
             **intr,
         )
         vad = prewarmed_vad if prewarmed_vad is not None else build_vad(settings.assistant_language)
@@ -180,7 +180,7 @@ def build_session_kwargs(
             endpointing_max=ep_max,
             preemptive_enabled=preemptive,
             interruption_mode="vad" if urdu else "adaptive",
-            resume_false_interruption=not urdu,
+            resume_false_interruption=True,
             **intr,
         )
         kwargs = {

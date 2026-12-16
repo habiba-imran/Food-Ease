@@ -44,8 +44,10 @@ def metric_record(event) -> dict:
     return result
 
 
-def log_metrics(event) -> None:
+def log_metrics(event, *, session_id: str | None = None) -> None:
     result = metric_record(event)
     if not any(key.endswith("_ms") for key in result):
         return
+    if session_id is not None:
+        result["session_id"] = session_id
     logger.info("foodease_stage_metrics %s", json.dumps(result, separators=(",", ":")))

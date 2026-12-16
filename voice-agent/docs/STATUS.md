@@ -1,5 +1,15 @@
 # STATUS
 
+**Reliability maintenance — 2026-12-15 (local; not deployed).** Fixed pending
+permission cancellation, bounded transient health recovery, voice-only provider
+degradation and SDK false-interruption resumption for Urdu. Added correlated
+diagnostics. 98 JS, 37 focused Python, 18 Chromium and two checks each in installed
+Chrome/Edge passed. Full Python:
+695 passed / 5 failures (known mock import, three absent-spec checks, one
+child-start timing failure; both child checks passed on isolation). Physical and
+hosted spoken acceptance remains open.
+See [engineering report](../../deployment/ZARA_RELIABILITY_2026-12-15.md).
+
 **Startup and shopping latency maintenance — 2026-12-15.** Reuse the freshly
 verified startup receipt unless a newer bound revision arrives; add worker startup
 stage timings. The matched website parallelizes attachment/catalog and app/user

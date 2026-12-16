@@ -1669,14 +1669,21 @@ async function controller() {
   if (assistanceController) return assistanceController;
   const base = document.body.dataset.orchestrationUrl;
   assistanceController = new AssistanceController({
+    onDiagnostic: event => console.debug("foodease_voice", event),
     storage: app.storage, sessionId: app.sessionId, acquireLease: () => acquireTabLease(app.sessionId),
     api: async (name, body, signal) => {
+      const startedAt = performance.now();
       const url = `${base}/v2/assist/${name === "status" ? `status/${encodeURIComponent(body.request_id)}` : name}`;
       const response = await fetch(url, { method: name === "status" ? "GET" : "POST",
         keepalive: name === "end",
-        credentials: "include", signal, headers: { "Content-Type": "application/json", "X-FoodEase-Session": app.sessionId },
+        credentials: "include", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
+        headers: { "Content-Type": "application/json", "X-FoodEase-Session": app.sessionId },
         ...(name === "status" ? {} : { body: JSON.stringify(body) }) });
-      return (await checkedResponse(response, "Assistance is unavailable. Manual ordering is still available.")).json();
+      try {
+        return await (await checkedResponse(response, "Assistance is unavailable. Manual ordering is still available.")).json();
+      } catch (error) { error.status = response.status; throw error; }
+      finally { console.debug("foodease_voice", { event: "backend_response", operation: name,
+        request_id: body.request_id, status: response.status, duration_ms: Math.round(performance.now() - startedAt) }); }
     },
     acquireMedia: async (mode) => mode !== "typed" ? (() => {
       if (!window.isSecureContext) throw new Error("Voice needs HTTPS or localhost. You can still browse and order manually.");
@@ -1715,8 +1722,10 @@ async function controller() {
             await assistanceController.end();
             finishManualUi();
           } else if (control.intent === "switch_mode" && control.mode === "typed") {
-            setStatus("Zara is voice-only. You can keep speaking or browse manually.");
-            await seats.control("switch_mode", "voice");
+            // The worker degrades to typing after an unrecoverable STT/TTS
+            // error. This voice-only UI must stop capture and offer a fresh retry.
+            await assistanceController.end({ state: "error" });
+            setStatus("Voice is unavailable. Your microphone is off. Restart Zara to retry, or browse manually.");
           } else if (control.intent === "switch_mode" && control.mode === "voice") {
             if (seats.mode === "choice") {
               seats.mode = "voice";

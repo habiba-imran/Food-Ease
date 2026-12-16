@@ -2,7 +2,7 @@
 export class AssistanceController {
   constructor({ api, acquireMedia, connectSeats, onState = () => {}, timeoutMs = 90000,
                 pollMs = 1000, monitorMs = 15000, storage = null, sessionId = null,
-                acquireLease = () => null, newId = () => crypto.randomUUID() }) {
+                acquireLease = () => null, newId = () => crypto.randomUUID(), onDiagnostic = () => {} }) {
     Object.assign(this, { api, acquireMedia, connectSeats, onState, timeoutMs, pollMs, monitorMs, storage, acquireLease, newId });
     this.ownerKey = `foodease.assistance-owner.v2:${sessionId}`;
     try {
@@ -11,6 +11,7 @@ export class AssistanceController {
           && (!saved.generation || typeof saved.generation === "string" && saved.generation.length <= 128)) this.orphan = saved;
     } catch { /* Storage unavailable; server admission still prevents duplicates. */ }
     this.current = null;
+    this.onDiagnostic = onDiagnostic;
     this.state = "manual";
     this.hasActivated = false;
   }
@@ -32,6 +33,7 @@ export class AssistanceController {
       return this.cleanupRetry;
     }
     const run = { request_id: this.newId(), mode, cancelled: false, sent: false,
+                  startedAt: performance.now(),
                   media: null, seats: null, generation: null, serverPending: false,
                   abort: new AbortController() };
     this.current = run;
@@ -67,6 +69,7 @@ export class AssistanceController {
   }
 
   _watch(run, ttl) {
+    let failures = 0;
     if (Number.isFinite(ttl) && ttl > 0) {
       run.expiry = setTimeout(() => {
         if (run.cancelled) return;
@@ -82,15 +85,23 @@ export class AssistanceController {
       try {
         const status = await this.api("status", { request_id: run.request_id }, run.abort.signal);
         if (run.cancelled) return;
-        if (status.state !== "active") throw new Error("Assistance expired.");
-      } catch {
-        if (!run.cancelled) {
+        if (status.state !== "active") {
+          const error = new Error("Assistance expired.");
+          error.terminal = true;
+          throw error;
+        }
+        failures = 0;
+      } catch (error) {
+        // HTTP reachability is independent of RTC. A single transient failure
+        // must not destroy an otherwise healthy conversation.
+        const terminal = error.terminal || [401, 403, 404, 410].includes(error.status);
+        if (!run.cancelled && (terminal || ++failures >= 3)) {
           this._localStop(run); void this._serverStop(run);
           this._emit(run, { state: "manual", localStopped: true,
             detail: "Assistance lost its connection. Manual ordering remains available." });
         }
       }
-      if (!run.cancelled) { run.monitor = setTimeout(poll, this.monitorMs); run.monitor.unref?.(); }
+      if (!run.cancelled) { run.monitor = setTimeout(poll, failures ? Math.min(this.monitorMs, 1000 * 2 ** (failures - 1)) : this.monitorMs); run.monitor.unref?.(); }
     };
     run.monitor = setTimeout(poll, this.monitorMs);
     run.monitor.unref?.();
@@ -100,8 +111,34 @@ export class AssistanceController {
     if (run.cancelled) throw new Error(run.timedOut ? 'Zara took too long to start. Your microphone is off. Retry when ready.' : "Assistance start cancelled.");
   }
 
+  _step(run, operation, disposeLate = () => {}) {
+    // Permission prompts cannot be aborted by the browser. Settle the owner
+    // immediately, and dispose any resource that arrives after cancellation.
+    return new Promise((resolve, reject) => {
+      const abort = () => { try { this._check(run); } catch (error) { reject(error); } };
+      run.abort.signal.addEventListener("abort", abort, { once: true });
+      Promise.resolve(operation).then(value => {
+        run.abort.signal.removeEventListener("abort", abort);
+        if (run.cancelled) {
+          try { Promise.resolve(disposeLate(value)).catch(() => {}); } catch { /* Resource is already closed. */ }
+          abort();
+        } else resolve(value);
+      }, error => {
+        run.abort.signal.removeEventListener("abort", abort);
+        reject(error);
+      });
+      if (run.cancelled) abort();
+    });
+  }
+
   _emit(run, state) {
     if (this.current !== run) return;
+    const stage = state.stage || state.state;
+    if (run.lastStage !== stage) {
+      run.lastStage = stage;
+      try { this.onDiagnostic({ event: "assistance_stage", request_id: run.request_id,
+        generation: run.generation, stage, elapsed_ms: Math.round(performance.now() - run.startedAt) }); } catch { /* Diagnostics cannot alter lifecycle. */ }
+    }
     this.state = state.modeState || state.state;
     const microphoneActive = !run.cancelled && (run.media?.getAudioTracks?.() || [])
       .some(track => track.readyState !== "ended" && track.enabled !== false);
@@ -166,44 +203,47 @@ export class AssistanceController {
     const deadline = setTimeout(() => { run.timedOut = true; this._localStop(run); void this._serverStop(run); }, this.timeoutMs);
     try {
       const lease = this.acquireLease();
-      run.releaseLease = typeof lease?.then === "function" ? await lease : lease;
+      run.releaseLease = typeof lease?.then === "function"
+        ? await this._step(run, lease, release => release?.()) : lease;
       this._check(run);
       this._emit(run, { state: "requesting_permission", modeState: "connecting", localStopped: false });
-      run.media = await this.acquireMedia(run.mode);
+      run.media = await this._step(run, this.acquireMedia(run.mode), media => {
+        for (const track of media?.getTracks() || []) track.stop();
+      });
       this._check(run);
       this._emit(run, { state: "connecting", stage: "preparing_session", localStopped: false });
       run.sent = true;
       this._save(run);
-      const prepared = await this.api("start", { request_id: run.request_id, consent: true }, run.abort.signal);
+      const prepared = await this._step(run, this.api("start", { request_id: run.request_id, consent: true }, run.abort.signal));
       const expiresAt = Number.isFinite(prepared.ttl_seconds) ? Date.now() + prepared.ttl_seconds * 1000 : null;
       run.generation = prepared.generation;
       this._save(run);
       this._check(run);
       if (prepared.state !== "preparing") throw new Error("Assistance generation is unavailable.");
       this._emit(run, { state: "connecting", stage: "connecting", localStopped: false });
-      run.seats = await this.connectSeats(prepared, run.media, run.abort.signal, run.mode);
+      run.seats = await this._step(run, this.connectSeats(prepared, run.media, run.abort.signal, run.mode), seats => seats.disconnect?.());
       run.seats.onDisconnected?.(() => {
         this._localStop(run);
         void this._serverStop(run);
       });
       this._check(run);
-      await run.seats.registerApp();
+      await this._step(run, run.seats.registerApp());
       this._check(run);
-      const context = await run.seats.publishFreshContext();
+      const context = await this._step(run, run.seats.publishFreshContext());
       this._check(run);
-      await run.seats.playbackReady();
+      await this._step(run, run.seats.playbackReady());
       this._check(run);
-      await this.api("ready", { request_id: run.request_id, generation: run.generation,
+      await this._step(run, this.api("ready", { request_id: run.request_id, generation: run.generation,
         context_revision: context.revision, media_ready: true, playback_ready: true,
-        app_ready: true }, run.abort.signal);
+        app_ready: true }, run.abort.signal));
       this._check(run);
       this._emit(run, { state: "connecting", stage: "starting_agent", localStopped: false });
       while (!run.cancelled) {
-        const status = await this.api("status", { request_id: run.request_id }, run.abort.signal);
+        const status = await this._step(run, this.api("status", { request_id: run.request_id }, run.abort.signal));
         this._check(run);
         if (status.state === "active") {
           if (expiresAt !== null && Date.now() >= expiresAt) throw new Error("Assistance credentials expired. Start again when ready.");
-          await run.seats.activate?.(run.mode, this.hasActivated);
+          await this._step(run, run.seats.activate?.(run.mode, this.hasActivated));
           this._check(run);
           this.hasActivated = true;
           this._watch(run, expiresAt === null ? null : Math.max(0.001, (expiresAt - Date.now()) / 1000));
@@ -218,7 +258,8 @@ export class AssistanceController {
     } catch (error) {
       this._localStop(run);
       await this._serverStop(run);
-      if (this.current === run && !run.userEnded) this._emit(run, { state: "error", localStopped: true });
+      if (this.current === run && !run.userEnded) this._emit(run, { state: "error", localStopped: true,
+        detail: run.timedOut ? "Zara took too long to start. Your microphone is off. Retry when ready." : error.message });
       throw error;
     } finally {
       clearTimeout(deadline);

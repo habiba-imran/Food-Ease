@@ -115,6 +115,53 @@ def run(coro):
     return asyncio.run(coro)
 
 
+def test_status_authority_outage_does_not_destroy_active_generation():
+    async def case():
+        svc, authority, _, _ = service()
+        await svc.start("owner", "shop", "request", consent=True)
+        record = svc.current["shop"]
+        record.state = "active"
+
+        async def unavailable(*args):
+            raise LifecycleError(503, "shopping_authority_unavailable")
+
+        authority.check = unavailable
+        with pytest.raises(LifecycleError) as failure:
+            await svc.status("owner", "shop", "request")
+        assert failure.value.status == 503
+        assert not record.cancelled
+        assert record.state == "active"
+
+    run(case())
+
+
+def test_sweep_transient_outages_are_bounded_and_success_resets_budget():
+    async def case():
+        svc, authority, cloud, _ = service()
+        prepared = await svc.start("owner", "shop", "request", consent=True)
+        record = svc.current["shop"]
+        record.state = "active"
+        seats(cloud, prepared, agent=True)
+        original = authority.check
+
+        async def unavailable(*args):
+            raise LifecycleError(503, "shopping_authority_unavailable")
+
+        authority.check = unavailable
+        await svc.sweep()
+        assert record.state == "active" and not record.cancelled
+        authority.check = original
+        await svc.sweep()
+        authority.check = unavailable
+        await svc.sweep()
+        await svc.sweep()
+        assert record.state == "active"
+        await svc.sweep()
+        assert record.cancelled and record.state == "ended"
+
+    run(case())
+
+
 def test_prepare_idempotent_one_generation_and_no_dispatch_before_readiness():
     async def case():
         svc, _, cloud, _ = service()
@@ -257,6 +304,9 @@ def test_active_disconnect_expiry_refresh_and_old_end_cannot_end_new_generation(
         refreshed = await svc.refresh("owner", "shop", "one", p["generation"], consent=True)
         assert refreshed["binding"] == p["binding"] and len(cloud.created) == 1
         cloud.people = [p for p in cloud.people if p["attributes"]["foodease.role"] != "user"]
+        await svc.sweep()
+        assert (await svc.status("owner", "shop", "one"))["state"] == "active"
+        await svc.sweep()
         await svc.sweep()
         assert (await svc.status("owner", "shop", "one"))["state"] == "ended"
         second = await svc.start("owner", "shop", "two", consent=True)

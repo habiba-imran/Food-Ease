@@ -4,6 +4,22 @@ Format per entry: **context → decision → evidence → date**.
 
 Newest entries at the top.
 
+## ADR-0041 — Bounded health recovery and false-interruption resumption
+
+- **Context:** Pending permission could outlive the startup owner; a single
+  control-plane failure destroyed active media. The voice-only website requested
+  voice re-entry after the worker had permanently degraded its failed speech lane.
+  Urdu disabled the installed SDK's false-interruption resumption path.
+- **Decision:** Settle cancelled startup independently, dispose late resources,
+  bound HTTP requests and consecutive transient health failures, revoke terminal
+  authorization immediately, and stop voice capture on unsupported degradation.
+  Enable SDK resumption after false Urdu interruptions while retaining the 350 ms
+  speech gate, genuine barge-in and mutation/confirmation guards. This supersedes
+  only ADR-0034's no-resume choice; ADR-0035's sustained-speech policy remains.
+- **Evidence:** [Local regression report and limits](../../deployment/ZARA_RELIABILITY_2026-12-15.md).
+  Synthetic SDK audio demonstrates lifecycle mechanics, not acoustic accuracy.
+- **Date:** 2026-12-15. No deployment or provider change.
+
 ---
 
 ## ADR-0040 — Remove redundant startup and application network waits

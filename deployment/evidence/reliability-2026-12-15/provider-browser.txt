@@ -1,0 +1,25 @@
+
+Running 2 tests using 1 worker
+
+node : (node:21140) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:412
++ ... 'chromium'; node tools/browser-test.mjs tests/browser/lifecycle-edge- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:21140) Wa... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+provider failed component=stt_error error_type=TimeoutError status=None
+  ok 1 tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › stt failure stops voice-only capture and preserves manual cart (17.2s)
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+Cannot enable audio input when it's not set
+Cannot enable audio output when it's not set
+provider failed component=tts_error error_type=TimeoutError status=None
+  ok 2 tests\browser\lifecycle-edge-cases.spec.mjs:12:41 › tts failure stops voice-only capture and preserves manual cart (11.0s)
+
+  2 passed (1.1m)
